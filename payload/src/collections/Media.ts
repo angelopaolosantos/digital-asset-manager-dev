@@ -1,7 +1,7 @@
 // collections/Media.ts
-import { CollectionConfig } from 'payload'
-
-import { CollectionBeforeChangeHook } from 'payload'
+import { CollectionConfig, CollectionBeforeChangeHook } from 'payload'
+import { lazyLoadSizes } from '@/lib/lazyMedia'
+import { date } from 'payload/shared'
 
 const setTitleFromFilename: CollectionBeforeChangeHook = async ({
   data,
@@ -26,12 +26,17 @@ const setTitleFromFilename: CollectionBeforeChangeHook = async ({
 const setStoragePath: CollectionBeforeChangeHook = async ({
   data,
   req,
-  operation,
+  context
 }) => {
+
+  if (context.triggerBeforeChange === false) {
+    return
+  }
+
   // Only run on create or when a new file is uploaded
   if (!data?.filename || !data.vendor) return data
 
-// Fetch vendor document
+  // Fetch vendor document
   const vendor = await req.payload.findByID({
     collection: 'vendors',
     id: data.vendor,
@@ -49,7 +54,11 @@ const setStoragePath: CollectionBeforeChangeHook = async ({
 
   // Example path logic
   // Adjust if you use vendor-based folders, dates, etc.
-  const path = `media/${vendorSegment}/${data.filename}`
+  const path = `${process.env.S3_BUCKET}/${vendorSegment}/${data.filename}`
+
+  console.log('Setting storage path for media:', path)
+
+  context.triggerBeforeChange = false // prevent infinite loop if update triggers beforeChange again
 
   return {
     ...data,
@@ -61,6 +70,27 @@ export const Media: CollectionConfig = {
   slug: 'media',
   upload: {
     disableLocalStorage: true,
+    mimeTypes: ["image/*", "video/*"],
+    adminThumbnail: ({ doc }) => {
+      type SizeEntry = { url: string }
+      type Sizes = {
+      thumbnail?: SizeEntry
+      }
+
+      const sizes = doc.sizes as Sizes | undefined
+      const mimetype = doc.mimeType as string | undefined
+
+      // If the file is a video, return a specific placeholder or generated poster URL
+      if (mimetype?.includes('video')) {
+        return sizes?.thumbnail?.url || '/video-placeholder.png' // fallback to a static placeholder
+      }
+
+      if (sizes?.thumbnail) {
+        return sizes.thumbnail.url
+      }
+      
+      return null
+    }
   },
   admin: {
     useAsTitle: 'title',
@@ -166,13 +196,41 @@ export const Media: CollectionConfig = {
       type: 'text',
       admin: { readOnly: true },
     },
+    {
+      name: 'sizes',
+      type: 'json',
+    }
   ],
   hooks: {
     beforeChange: [
       setTitleFromFilename,
-      setStoragePath
+      setStoragePath,
+      // async ({ data, req, operation, collection, originalDoc, context }) => {
+      //   // Only run on create or when a new file is uploaded. Check documentation for all available parameters
+      //   console.log(data, operation, collection, originalDoc, context)
+
+      //   return data
+      // }
     ],
-    afterChange: [],
+    afterRead: [
+      async ({ doc, req, context }) => {
+        console.log(doc)
+        console.log("checking...")
+        if (!doc) return doc
+
+        // Only generate if sizes are missing
+        if (!doc.sizes || Object.keys(doc.sizes).length === 0) {
+          console.log('Sizes missing, generating...')
+        }
+        try {
+          const updatedDoc = await lazyLoadSizes(doc, req, context)
+          return updatedDoc
+        } catch (err) {
+          console.error('Error generating media sizes in afterRead:', err)
+          return doc
+        }
+      },
+    ],
   }
 }
 

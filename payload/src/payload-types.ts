@@ -173,6 +173,15 @@ export interface Media {
   expirationDate?: string | null;
   downloadable?: boolean | null;
   storagePath?: string | null;
+  sizes?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   prefix?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -345,6 +354,7 @@ export interface MediaSelect<T extends boolean = true> {
   expirationDate?: T;
   downloadable?: T;
   storagePath?: T;
+  sizes?: T;
   prefix?: T;
   updatedAt?: T;
   createdAt?: T;

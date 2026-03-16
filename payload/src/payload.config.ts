@@ -11,6 +11,7 @@ import { Vendors } from './collections/Vendors'
 import { VendorSubscriptions } from './collections/VendorSubscriptions'
 import { s3Storage } from '@payloadcms/storage-s3'
 
+
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
@@ -34,7 +35,7 @@ export default buildConfig({
     s3Storage({
       collections: {
         media: {
-          prefix: 'media',
+          prefix: `media`,      
         },
       },
       bucket: process.env.S3_BUCKET ?? "http://localhost:9000",

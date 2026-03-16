@@ -94,6 +94,8 @@ export const Media: CollectionConfig = {
   },
   admin: {
     useAsTitle: 'title',
+    listSearchableFields: ['title', 'tags'],
+    defaultColumns: ['filename', 'vendor', 'tags', 'updatedDate', 'createdDate'],
   },
   access: {
     read: ({ req }) => {

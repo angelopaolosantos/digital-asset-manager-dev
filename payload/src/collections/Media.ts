@@ -96,6 +96,9 @@ export const Media: CollectionConfig = {
     useAsTitle: 'title',
     listSearchableFields: ['title', 'tags'],
     defaultColumns: ['filename', 'vendor', 'tags', 'updatedDate', 'createdDate'],
+    components: {
+       beforeList: [ '/src/components/DownloadZipButton#DownloadZipButton' ]
+    },
   },
   access: {
     read: ({ req }) => {

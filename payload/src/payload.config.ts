@@ -10,6 +10,7 @@ import { Media } from './collections/Media'
 import { Vendors } from './collections/Vendors'
 import { VendorSubscriptions } from './collections/VendorSubscriptions'
 import { s3Storage } from '@payloadcms/storage-s3'
+import { downloadZipHandler } from './endpoints/downloadZip'
 
 
 const filename = fileURLToPath(import.meta.url)
@@ -30,6 +31,14 @@ export default buildConfig({
       connectionString: process.env.DATABASE_URL || '',
     },
   }),
+  endpoints: [
+    {
+      path: '/download-zip',
+      method: 'get',
+      handler: downloadZipHandler,
+    }
+  ],
+
   sharp,
   plugins: [
     s3Storage({
